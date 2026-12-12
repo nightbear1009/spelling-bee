@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spelling Bee 聽寫練習</title>
+<meta name="claude:search" content="A spelling bee practice game: the page reads an English word aloud and the player types its spelling, gets instant right or wrong feedback with the correct answer, and receives a final score after every word. Words come from a twelve-level spelling bee list and can be filtered by level. Honeycomb yellow and black styling, like a dictation or spelling quiz app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#1a1508);--card:light-dark(#fffdf5,#2a2310);--ink:light-dark(#1b1500,#fff4cc);--mute:light-dark(#6b5a1e,#c9b679);--acc:light-dark(#1b1500,#ffd23f);--accInk:light-dark(#ffd23f,#1b1500);--ok:#1f9d55;--bad:#d7263d;--line:light-dark(#e9dca8,#4a3f1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;min-height:100vh;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M28 66L0 50V18L28 2l28 16v32L28 66zm0 32V66' fill='none' stroke='%23000' stroke-opacity='.07' stroke-width='2'/%3E%3C/svg%3E")}
+h1,h2,.big{font-family:Fredoka,"Noto Sans TC",sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 18px;background:var(--acc);color:var(--accInk);font-weight:700}
+button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--bad);outline-offset:2px}
+main{max-width:620px;margin:0 auto;padding:20px 16px 40px}
+.card{background:var(--card);border-radius:24px;padding:22px;box-shadow:0 10px 0 rgba(0,0,0,.18)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+header svg{width:56px;height:56px;flex:none}
+header h1{font-size:34px}
+header p{margin:2px 0 0;color:var(--mute);font-size:14px}
+</style>
+<header>
+<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="22" cy="20" rx="12" ry="9" fill="#fff" opacity=".85" transform="rotate(-25 22 20)"/><ellipse cx="42" cy="20" rx="12" ry="9" fill="#fff" opacity=".85" transform="rotate(25 42 20)"/><ellipse cx="32" cy="38" rx="17" ry="20" fill="#ffd23f" stroke="#1b1500" stroke-width="3"/><path d="M16 33h32M15 41h34M18 49h28" stroke="#1b1500" stroke-width="5"/><circle cx="26" cy="27" r="2.5" fill="#1b1500"/><circle cx="38" cy="27" r="2.5" fill="#1b1500"/></svg>
+<div><h1>Spelling Bee</h1><p>Chingshin Academy · Round 1 聽寫練習</p></div>
+</header>
+
+<style>
+.lv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:12px 0}
+.lv label{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;border-radius:14px;background:var(--bg);font-weight:700;cursor:pointer;user-select:none;box-shadow:inset 0 0 0 2px var(--line)}
+.lv label small{font-weight:400;font-size:12px;color:var(--mute)}
+.lv input{position:absolute;opacity:0;pointer-events:none}
+.lv label:has(input:checked){background:var(--acc);color:var(--accInk);box-shadow:none}
+.lv label:has(input:checked) small{color:inherit;opacity:.8}
+.lv label:has(input:focus-visible){outline:3px solid var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.set{margin:16px 0;display:grid;gap:12px}
+.set label{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.set input[type=range]{flex:1;accent-color:#1b1500;min-width:140px}
+.set select{font:inherit;font-size:16px;padding:8px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+.total{font-size:15px;color:var(--mute)}
+#resume{margin-top:12px}
+@media(max-width:420px){.lv{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+<section id="setup" class="card">
+<h2 style="font-size:24px">選擇要練習的欄位</h2>
+<div class="lv" id="lv"></div>
+<div class="row"><button class="ghost" id="all">全選</button><button class="ghost" id="none">全不選</button><span class="total" id="total"></span></div>
+<div class="set">
+<label>語速 <input type="range" id="rate" min="0.5" max="1.2" step="0.05" value="0.8"><span id="rateV">0.8</span></label>
+<label>聲音 <select id="voice"></select></label>
+<label><input type="checkbox" id="twice" checked style="width:20px;height:20px"> 每題念兩次</label>
+</div>
+<div class="row"><button id="start" style="flex:1;font-size:20px;min-height:56px">開始 ▶</button></div>
+<div id="resume" class="hide"><button class="ghost" id="resumeBtn" style="width:100%"></button></div>
+</section>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:700}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 22px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.spk{display:block;margin:0 auto;width:150px;height:150px;border-radius:50%;font-size:64px;padding:0;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+.spk:active{transform:translateY(4px);box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.hint{text-align:center;color:var(--mute);margin:12px 0 4px;min-height:24px}
+#ans{width:100%;font-size:28px;font-family:Fredoka,sans-serif;text-align:center;padding:12px;border-radius:16px;border:3px solid var(--line);background:var(--bg);color:var(--ink);margin:14px 0 12px}
+#fb{border-radius:16px;padding:14px;text-align:center;margin-bottom:12px}
+#fb.ok{background:color-mix(in srgb,var(--ok) 18%,transparent)}
+#fb.bad{background:color-mix(in srgb,var(--bad) 15%,transparent)}
+#fb .big{font-size:34px}
+#fb s{color:var(--bad)}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+#quit{margin-top:18px;width:100%;font-size:14px;min-height:40px}
+</style>
+<section id="game" class="card hide">
+<div class="top"><span id="cnt"></span><span id="sc"></span></div>
+<div class="bar"><i id="prog"></i></div>
+<button class="spk" id="say" aria-label="再聽一次">🔊</button>
+<p class="hint" id="hint">按喇叭可以再聽一次</p>
+<div class="row" style="justify-content:center"><button class="ghost hide" id="sent">聽例句</button><button class="ghost" id="slow">🐢 慢慢念</button></div>
+<input id="ans" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="type here" aria-label="輸入拼字">
+<div id="fb" class="hide"></div>
+<div class="acts" id="acts1"><button class="ghost" id="skip">不會</button><button id="check">送出 ✓</button></div>
+<div class="acts hide" id="acts2" style="grid-template-columns:1fr"><button id="next">下一題 →</button></div>
+<button class="ghost" id="quit">結束並看成績</button>
+</section>
+
+<style>
+.score{text-align:center}
+.score .big{font-size:72px}
+.score p{margin:6px 0 18px;color:var(--mute)}
+#wrong{list-style:none;padding:0;margin:14px 0;display:grid;gap:8px}
+#wrong li{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:12px;padding:8px 12px}
+#wrong b{font-family:Fredoka,sans-serif;font-size:20px;flex:1}
+#wrong span{color:var(--bad);font-size:14px}
+#wrong button{min-height:40px;padding:6px 12px}
+</style>
+<section id="end" class="card hide">
+<div class="score"><h2 style="font-size:22px">最終分數</h2><div class="big" id="final"></div><p id="finalTxt"></p></div>
+<div id="wrongBox"><h2 style="font-size:20px">要再練習的字</h2><ul id="wrong"></ul></div>
+<div class="row"><button id="retry" style="flex:1">只練錯的字</button><button class="ghost" id="home" style="flex:1">回首頁</button></div>
+</section>
+</main>
+
+<script>
+{
+const COLS=[
+"dot job jam ate rip rob ace ask off car spy two saw tap win cot fog you box drag list mask plum race robe hen crew germ fall tail own too town brag",
+"eggs clay pond such hunt camp kiss June mine melt pile rest pull next thin long spill milk rode both soap kind tale dark glad page worn tore herd took stew skill hood foot",
+"jaw mock rule shut skin tape tune swim tray away each pail wait neck goal star yard soft feud add once place prize climb doze while local tasty boost awful ducks smart party most",
+"shine wheel dress stain these open chest smoke teeth meet knife sign jewel snore small shook forms across thumb grape guide flute shove admit funky might wrote scowl scoop stood night throw meat globe",
+"rough munch humor weave scrap drink roast glory found house brown offer space argue mossy frown towel circus close grade young black crash gym ocean chore thorn slide bruise reason please sneeze friend puddle",
+"partner sparkle fences rookie master father ground hamper petals pounce gasp guards handle hollow frenzy plume bundle agency scrape raisin dish pocket flower planet praise queasy mope image easily discuss amount helmet mistake whisper",
+"address trick swallow feather cracker splash tryouts fiddle perfect eagerly screams brewing planned",
+"disaster serious material birthday booming sandwich stitches reassemble example grinned terrible excuse blame",
+"special whisker between children smirk elected scribble tumbling hesitant kindness through cookbook carefree",
+"belongs satisfy clanking strokes greedy dresses tornado scurries practice mystery located whizzed company",
+"invited business pavement schoolbook bellow remember important driftwood persuade underside obnoxious respectful tinkering",
+"wistfully jubilantly wallpaper prohibited wander outstretch confidently compliment threatening exhausted mechanical recognize cautiously"
+].map(s=>s.split(' '));
+// 同音字用例句區分
+const SENT={two:"I have two hands.",too:"I want to come too.",tail:"The dog wags its tail.",tale:"Grandma told a fairy tale.",meet:"Nice to meet you.",meat:"We had meat for dinner.",ate:"I ate an apple.",rode:"She rode her bike.",herd:"A herd of cows.",night:"Good night, sleep well.",flower:"A red flower in the garden.",pail:"Fill the pail with water.",plum:"A sweet purple plum.",rough:"The road is rough.",praise:"The teacher gave him praise.",tore:"He tore the paper.",won:"",mine:"This book is mine.",knife:"Cut it with a knife.",sign:"Read the stop sign.",wrote:"She wrote a letter.",close:"Please close the door.",soap:"Wash your hands with soap.",feud:"The two families had a long feud.",gasp:"I heard her gasp in surprise.",mope:"Don't mope around all day.",jewel:"A shiny jewel.",while:"Wait a while.",might:"It might rain today.",scrap:"A scrap of paper.",guards:"The guards stand at the gate.",hamper:"Put your clothes in the hamper.",stew:"Mom made beef stew.",hood:"Put up your hood.",doze:"I doze on the sofa.",bellow:"The giant began to bellow.",smirk:"He gave a little smirk.",whizzed:"The car whizzed past.",strokes:"Swimming strokes.",dresses:"She has two dresses.",forms:"Fill in the forms.",ducks:"Ducks swim in the pond.",cot:"The baby sleeps in a cot.",rob:"Don't rob the bank.",ace:"He served an ace."};
+const $=id=>document.getElementById(id);
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const prefs=store.get('sb-prefs')||{};
+$('lv').innerHTML=COLS.map((c,i)=>`<label><input type="checkbox" value="${i}" ${(prefs.cols?prefs.cols.includes(i):true)?'checked':''}>${i+1}<small>${c.length} 字</small></label>`).join('');
+const boxes=[...$('lv').querySelectorAll('input')];
+const picked=()=>boxes.filter(b=>b.checked).map(b=>+b.value);
+const upd=()=>{const n=picked().reduce((a,i)=>a+COLS[i].length,0);$('total').textContent=`共 ${n} 題`;$('start').disabled=!n};
+boxes.forEach(b=>b.onchange=upd);
+$('all').onclick=()=>{boxes.forEach(b=>b.checked=true);upd()};
+$('none').onclick=()=>{boxes.forEach(b=>b.checked=false);upd()};
+if(prefs.rate)$('rate').value=prefs.rate;
+if(prefs.twice===false)$('twice').checked=false;
+$('rateV').textContent=$('rate').value;
+$('rate').oninput=()=>$('rateV').textContent=$('rate').value;
+upd();
+
+// 語音
+const syn=window.speechSynthesis;let voices=[];
+function loadVoices(){
+ if(!syn)return;
+ voices=syn.getVoices().filter(v=>/^en/i.test(v.lang));
+ voices.sort((a,b)=>(/en-US/i.test(b.lang)-/en-US/i.test(a.lang))||((/samantha|google us|aria|jenny/i.test(b.name))-(/samantha|google us|aria|jenny/i.test(a.name))));
+ $('voice').innerHTML=voices.map((v,i)=>`<option value="${i}">${v.name.replace(/[<>&]/g,'')} (${v.lang})</option>`).join('')||'<option>預設</option>';
+ const k=voices.findIndex(v=>v.name===prefs.voice);if(k>=0)$('voice').value=k;
+}
+if(syn){loadVoices();syn.onvoiceschanged=loadVoices}else{$('hint').textContent='這個瀏覽器不支援語音，請換 Chrome 或 Safari'}
+function speak(text,rate,times){
+ if(!syn)return;syn.cancel();
+ for(let t=0;t<times;t++){
+  const u=new SpeechSynthesisUtterance(text);
+  const v=voices[+$('voice').value];if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';
+  u.rate=rate;syn.speak(u);
+  if(t<times-1){const p=new SpeechSynthesisUtterance(' ');p.volume=0;p.rate=.5;syn.speak(p)}
+ }
+}
+
+// 遊戲狀態
+let S=null;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const save=()=>S&&store.set('sb-game',S);
+function begin(list){
+ store.set('sb-prefs',{cols:picked(),rate:$('rate').value,twice:$('twice').checked,voice:voices[+$('voice').value]?.name});
+ S={q:shuffle(list.slice()),i:0,ok:0,wrong:[],done:false};save();show('game');ask();
+}
+function show(id){['setup','game','end'].forEach(s=>$(s).classList.toggle('hide',s!==id));window.scrollTo(0,0)}
+const w=()=>S.q[S.i];
+function sayWord(slow){speak(w(),slow?.5:+$('rate').value,$('twice').checked&&!slow?2:1)}
+function ask(){
+ S.done=false;
+ $('cnt').textContent=`第 ${S.i+1} / ${S.q.length} 題`;
+ $('sc').textContent=`答對 ${S.ok}`;
+ $('prog').style.width=(S.i/S.q.length*100)+'%';
+ $('sent').classList.toggle('hide',!SENT[w()]);
+ $('fb').className='hide';$('acts1').classList.remove('hide');$('acts2').classList.add('hide');
+ $('ans').value='';$('ans').disabled=false;$('ans').focus();
+ sayWord();
+}
+function judge(skip){
+ if(S.done)return;
+ const a=$('ans').value.trim();
+ if(!a&&!skip){$('ans').focus();return}
+ S.done=true;const right=w();
+ const ok=!skip&&a.toLowerCase()===right.toLowerCase();
+ const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ if(ok){S.ok++;$('fb').className='ok';$('fb').innerHTML=`<div class="big">✓ ${esc(right)}</div>答對了！`}
+ else{S.wrong.push({w:right,a});$('fb').className='bad';$('fb').innerHTML=`${a?`你寫的是 <s>${esc(a)}</s><br>`:''}正確答案<div class="big">${esc(right)}</div>`;speak(right,+$('rate').value,1)}
+ $('sc').textContent=`答對 ${S.ok}`;
+ $('ans').disabled=true;$('acts1').classList.add('hide');$('acts2').classList.remove('hide');$('next').focus();
+ S.i++;save();S.i--;
+}
+function next(){S.i++;S.done=false;save();if(S.i>=S.q.length)finish();else ask()}
+function finish(){
+ const total=S.done?S.i+1:S.i; // 已作答題數
+ const n=Math.min(total,S.q.length);
+ store.del('sb-game');syn&&syn.cancel();
+ const pct=n?Math.round(S.ok/n*100):0;
+ $('final').textContent=`${S.ok} / ${n}`;
+ $('finalTxt').textContent=n<S.q.length?`正確率 ${pct}%（共 ${S.q.length} 題，提前結束）`:`正確率 ${pct}%${pct===100?' 全對，太厲害了！':pct>=90?' 很棒！':''}`;
+ $('wrongBox').classList.toggle('hide',!S.wrong.length);$('retry').classList.toggle('hide',!S.wrong.length);
+ const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ $('wrong').innerHTML=S.wrong.map((x,i)=>`<li><b>${esc(x.w)}</b><span>${x.a?esc(x.a):'不會'}</span><button class="ghost" data-i="${i}" aria-label="念 ${esc(x.w)}">🔊</button></li>`).join('');
+ show('end');
+}
+$('wrong').onclick=e=>{const b=e.target.closest('button');if(b)speak(S.wrong[+b.dataset.i].w,+$('rate').value,1)};
+$('start').onclick=()=>begin(picked().flatMap(i=>COLS[i]));
+$('say').onclick=()=>sayWord();
+$('slow').onclick=()=>sayWord(true);
+$('sent').onclick=()=>speak(`${w()}. ${SENT[w()]} ${w()}.`,+$('rate').value,1);
+$('check').onclick=()=>judge(false);
+$('skip').onclick=()=>judge(true);
+$('next').onclick=next;
+$('ans').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();judge(false)}};
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&S&&S.done&&!$('game').classList.contains('hide')&&document.activeElement!==$('next')){e.preventDefault();next()}});
+$('quit').onclick=()=>finish();
+$('retry').onclick=()=>begin(S.wrong.map(x=>x.w));
+$('home').onclick=()=>{show('setup');checkResume()};
+function checkResume(){
+ const g=store.get('sb-game');
+ const ok=g&&g.q&&g.i<g.q.length;
+ $('resume').classList.toggle('hide',!ok);
+ if(ok)$('resumeBtn').textContent=`繼續上次進度（第 ${g.i+1} / ${g.q.length} 題，答對 ${g.ok}）`;
+}
+$('resumeBtn').onclick=()=>{S=store.get('sb-game');show('game');ask()};
+checkResume();
+}
+</script>
+</body>
+</html>
